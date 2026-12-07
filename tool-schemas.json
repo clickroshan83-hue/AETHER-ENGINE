@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "status": "design-only",
+  "note": "These schemas describe the planned MCP tool interface. No MCP server implements them in v0.1.0.",
+  "tools": [
+    {
+      "name": "create_project",
+      "description": "Create a new AETHER project, optionally from a template.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "description": { "type": "string", "maxLength": 500 },
+          "template": { "type": "string", "enum": ["empty", "starter"], "default": "empty" }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_scene",
+      "description": "Add a new empty scene to a project.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 }
+        },
+        "required": ["projectId", "name"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_object",
+      "description": "Add an object (primitive mesh, light, camera or imported model) to a scene.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sceneId": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["cube", "sphere", "plane", "cylinder", "cone", "directionalLight", "pointLight", "camera", "model"]
+          },
+          "name": { "type": "string", "maxLength": 80 },
+          "assetId": { "type": "string", "description": "Required when type is model." },
+          "position": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "rotationDegrees": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "scale": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+        },
+        "required": ["sceneId", "type"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_object",
+      "description": "Change properties of an existing object. Only the supplied fields change.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectId": { "type": "string" },
+          "name": { "type": "string", "maxLength": 80 },
+          "visible": { "type": "boolean" },
+          "position": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "rotationDegrees": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "scale": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "material": {
+            "type": "object",
+            "properties": {
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+              "roughness": { "type": "number", "minimum": 0, "maximum": 1 },
+              "metalness": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "additionalProperties": false
+          },
+          "light": {
+            "type": "object",
+            "properties": {
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+              "intensity": { "type": "number", "minimum": 0 },
+              "distance": { "type": "number", "minimum": 0 }
+            },
+            "additionalProperties": false
+          },
+          "camera": {
+            "type": "object",
+            "properties": {
+              "fov": { "type": "number", "minimum": 1, "maximum": 170 },
+              "near": { "type": "number", "exclusiveMinimum": 0 },
+              "far": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["objectId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "delete_object",
+      "description": "Delete an object from its scene. Destructive: requires explicit user approval.",
+      "permission": "destructive",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "objectId": { "type": "string" }
+        },
+        "required": ["objectId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_material",
+      "description": "Create a reusable material definition in the project.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "roughness": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+          "metalness": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.1 },
+          "textureAssetId": { "type": "string" }
+        },
+        "required": ["projectId", "name", "color"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "configure_lighting",
+      "description": "Adjust scene-wide lighting: ambient fill, background colour and individual lights.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "ambientIntensity": { "type": "number", "minimum": 0, "maximum": 10 },
+          "backgroundColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "lights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "objectId": { "type": "string" },
+                "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+                "intensity": { "type": "number", "minimum": 0 },
+                "distance": { "type": "number", "minimum": 0 }
+              },
+              "required": ["objectId"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["projectId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "import_asset",
+      "description": "Import a file the user has already uploaded into the editor as a project asset. Supported formats: glb, gltf, png, jpg, jpeg, webp.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" },
+          "uploadId": { "type": "string", "description": "Identifier of a file the user explicitly shared with the connector." },
+          "name": { "type": "string", "maxLength": 120 }
+        },
+        "required": ["projectId", "uploadId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "save_scene",
+      "description": "Persist the current state of a project to the user's storage.",
+      "permission": "write",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string" }
+        },
+        "required": ["projectId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "inspect_scene",
+      "description": "Return a structured description of a scene (objects, materials, assets) so Claude can reason about it. Read-only.",
+      "permission": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sceneId": { "type": "string" },
+          "detail": { "type": "string", "enum": ["summary", "full"], "default": "summary" }
+        },
+        "required": ["sceneId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "run_preview",
+      "description": "Run the preview runtime for a scene and return diagnostics (load errors, object counts, frame rate). Does not modify the project.",
+      "permission": "execute",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sceneId": { "type": "string" },
+          "durationSeconds": { "type": "number", "minimum": 1, "maximum": 60, "default": 5 }
+        },
+        "required": ["sceneId"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

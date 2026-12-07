@@ -1,0 +1,8 @@
+{
+  "name": "@aether/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "description": "Small dependency-free helpers shared by the editor, engine and project format."
+}
